@@ -1,6 +1,6 @@
-from server import mcp
+from server import run
 
 
 if __name__ == '__main__':
 
-    mcp.run(transport="stdio")
+    run()

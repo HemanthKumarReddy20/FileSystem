@@ -1,8 +1,18 @@
+import os
 from pathlib import Path
 
 from fastmcp import FastMCP
+from fastmcp.server.auth.providers.jwt import StaticTokenVerifier
 
-mcp = FastMCP(name="demo")
+PORT = os.environ.get("PORT")  # set by Render; unset for local stdio use
+TOKEN = os.environ.get("MCP_API_TOKEN")
+
+auth = (
+    StaticTokenVerifier(tokens={TOKEN: {"client_id": "me", "scopes": []}})
+    if TOKEN
+    else None
+)
+mcp = FastMCP(name="demo", auth=auth)
 
 WORKSPACE = Path(__file__).resolve().parent / 'workspace'
 WORKSPACE.mkdir(parents=True, exist_ok=True)
@@ -19,7 +29,6 @@ def safe_path(path: str) -> Path:
     return target
 
 
-@mcp.tool()
 def create_directory(path: str) -> str:
     """Create a folder (and any missing parent folders) inside the workspace.
     Safe to call if the folder already exists. Path is relative to the workspace."""
@@ -30,7 +39,6 @@ def create_directory(path: str) -> str:
     return f"Directory created: {target}"
 
 
-@mcp.tool()
 def create_file(path: str) -> str:
     """Create a new EMPTY file inside the workspace. Fails if the file already exists.
     To create a file with content, use write_file instead."""
@@ -45,7 +53,6 @@ def create_file(path: str) -> str:
     return f"Created file: {target}"
 
 
-@mcp.tool()
 def write_file(path: str, content: str = "") -> str:
     """Write text content to a file inside the workspace. Creates the file and any missing
     parent folders, and overwrites the file if it already exists.
@@ -87,5 +94,19 @@ def list_directory(path: str = ".") -> str:
     )
 
 
+# Write tools: always available locally, but over HTTP only when a token is set.
+if TOKEN or not PORT:
+    mcp.tool()(create_directory)
+    mcp.tool()(create_file)
+    mcp.tool()(write_file)
+
+
+def run() -> None:
+    if PORT:
+        mcp.run(transport="http", host="0.0.0.0", port=int(PORT))
+    else:
+        mcp.run(transport="stdio")
+
+
 if __name__ == "__main__":
-    mcp.run(transport="stdio")
+    run()

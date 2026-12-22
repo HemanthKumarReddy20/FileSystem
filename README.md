@@ -63,11 +63,18 @@ All paths are relative to the workspace.
 
 `safe_path()` resolves each path and rejects anything outside the workspace.
 
-**Warning:** the workspace is currently the project folder itself, so a client can overwrite `server.py` or `main.py`. Use it only with clients you trust.
+The workspace is the `workspace/` subfolder, so the tools cannot change the server's code.
+
+## Deploy on Render
+
+- Build command: `pip install -r requirements.txt`
+- Start command: `python main.py`
+- The server uses HTTP when `PORT` is set (Render sets it), and stdio otherwise. The MCP endpoint is `/mcp`.
+- Without `MCP_API_TOKEN`, only `read_file` and `list_directory` are available, to anyone with the URL.
+- With `MCP_API_TOKEN` set, all tools are available and clients must send it as a bearer token.
 
 ## Planned improvements
 
-- Move the workspace to a separate `workspace/` subfolder
 - Require an explicit flag to overwrite files
 - Limit the size of files returned by `read_file`
 - Pin the `fastmcp` version and extend `.gitignore`
